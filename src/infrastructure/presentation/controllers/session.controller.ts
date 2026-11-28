@@ -101,7 +101,10 @@ export class SessionController {
       } else {
         // Fallback for backwards compatibility older netplay builds don't provide xuid.
         player = await this.queryBus.execute(
-          new FindPlayerQuery(new IpAddress(request.hostAddress)),
+          new FindPlayerQuery(
+            new IpAddress(request.hostAddress),
+            request.macAddress ? new MacAddress(request.macAddress) : undefined,
+          ),
         );
       }
 

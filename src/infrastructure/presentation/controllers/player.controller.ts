@@ -5,9 +5,10 @@ import {
   NotFoundException,
   ConsoleLogger,
   Get,
+  Query,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CreatePlayerCommand } from 'src/application/commands/CreatePlayerCommand';
 import { CreatePlayerRequest } from '../requests/CreatePlayerRequest';
 import Xuid from 'src/domain/value-objects/Xuid';
@@ -96,7 +97,10 @@ export class PlayerController {
     // this.logger.verbose('\n' + JSON.stringify(request, null, 2));
 
     const player = await this.queryBus.execute(
-      new FindPlayerQuery(new IpAddress(request.hostAddress)),
+      new FindPlayerQuery(
+        new IpAddress(request.hostAddress),
+        request.macAddress ? new MacAddress(request.macAddress) : undefined,
+      ),
     );
 
     if (!player) {
@@ -383,13 +387,25 @@ export class PlayerController {
   }
 
   @Get('/deletemyprofiles')
-  async DeleteAllMyProfiles(@RealIP() ip: string) {
+  @ApiQuery({
+    name: 'macAddress',
+    description:
+      'Only delete profiles from this MAC address (use when sharing an IP with others)',
+    required: false,
+  })
+  async DeleteAllMyProfiles(
+    @RealIP() ip: string,
+    @Query('macAddress') macAddress?: string,
+  ) {
     const ipv4: string = await this.commandBus.execute(
       new ProcessClientAddressCommand(ip),
     );
 
     const profiles: Player[] = await this.queryBus.execute(
-      new DeleteMyProfilesQuery(new IpAddress(ipv4)),
+      new DeleteMyProfilesQuery(
+        new IpAddress(ipv4),
+        macAddress ? new MacAddress(macAddress) : undefined,
+      ),
     );
 
     const deleted_profiles: Array<[string, string]> = [];

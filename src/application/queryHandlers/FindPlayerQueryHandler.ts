@@ -13,6 +13,6 @@ export class FindPlayerQueryHandler implements IQueryHandler<FindPlayerQuery> {
   ) {}
 
   async execute(query: FindPlayerQuery) {
-    return this.repository.findByAddress(query.hostAddress);
+    return this.repository.findByAddress(query.hostAddress, query.macAddress);
   }
 }

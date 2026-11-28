@@ -7,7 +7,7 @@ import MacAddress from 'src/domain/value-objects/MacAddress';
 import { DeleteSessionsCommand } from 'src/application/commands/DeleteSessionCommand';
 import { RealIP } from 'nestjs-real-ip';
 import { ProcessClientAddressCommand } from 'src/application/commands/ProcessClientAddressCommand';
-import { FindPlayerQuery } from 'src/application/queries/FindPlayerQuery';
+import { FindPlayersByAddressQuery } from 'src/application/queries/FindPlayersByAddressQuery';
 import Player from 'src/domain/aggregates/Player';
 import { UpdatePlayerCommand } from 'src/application/commands/UpdatePlayerCommand';
 import SessionId from 'src/domain/value-objects/SessionId';
@@ -54,19 +54,34 @@ export class XNetController {
       this.logger.debug('Deleting session(s) based on IP!');
     }
 
-    await this.commandBus.execute(
-      new DeleteSessionsCommand(new IpAddress(ipv4), mac),
+    const address = new IpAddress(ipv4);
+
+    // Several people can share one public IP (same house / router).
+    // Only touch the players belonging to the calling machine.
+    const players: Player[] = await this.queryBus.execute(
+      new FindPlayersByAddressQuery(address, mac ?? undefined),
     );
 
-    const player: Player = await this.queryBus.execute(
-      new FindPlayerQuery(new IpAddress(ipv4)),
+    if (!mac) {
+      const distinct_macs = new Set(players.map((p) => p.macAddress.value));
+
+      if (distinct_macs.size > 1) {
+        // Without a MAC we can't tell whose sessions are whose, so leave
+        // everyone alone instead of kicking other players off this IP.
+        this.logger.warn(
+          `${ipv4} is shared by ${distinct_macs.size} machines and no MAC address was provided, skipping session cleanup.`,
+        );
+        return;
+      }
+    }
+
+    await this.commandBus.execute(new DeleteSessionsCommand(address, mac));
+
+    const default_state = new StateFlag(
+      StateFlags.ONLINE | StateFlags.JOINABLE | StateFlags.PLAYING,
     );
 
-    if (player) {
-      const default_state = new StateFlag(
-        StateFlags.ONLINE | StateFlags.JOINABLE | StateFlags.PLAYING,
-      );
-
+    for (const player of players) {
       player.setSession(new SessionId('0'.repeat(16)));
       player.setTitleId(new TitleId('0'));
       player.setState(default_state);

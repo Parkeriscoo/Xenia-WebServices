@@ -86,9 +86,24 @@ export class DeleteSessionsCommandHandler implements ICommandHandler<DeleteSessi
       command.macAddress,
     );
 
-    if (sessions) {
-      await this.repository.deleteSessions(sessions);
+    if (!sessions) {
+      return sessions;
     }
+
+    // Shared IP safety: if no MAC was given and the sessions on this IP belong
+    // to more than one machine, don't delete other people's sessions.
+    if (!command.macAddress) {
+      const distinct_macs = new Set(sessions.map((s) => s.macAddress.value));
+
+      if (distinct_macs.size > 1) {
+        this.logger.warn(
+          `${command.hostAddress.value} has sessions from ${distinct_macs.size} machines and no MAC address was provided, skipping delete.`,
+        );
+        return [];
+      }
+    }
+
+    await this.repository.deleteSessions(sessions);
 
     return sessions;
   }

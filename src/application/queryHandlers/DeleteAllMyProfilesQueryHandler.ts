@@ -13,6 +13,9 @@ export class DeleteMyProfilesQueryHandler implements IQueryHandler<DeleteMyProfi
   ) {}
 
   async execute(query: DeleteMyProfilesQuery) {
-    return this.repository.DeleteAllMyProfilesByAddress(query.hostAddress);
+    return this.repository.DeleteAllMyProfilesByAddress(
+      query.hostAddress,
+      query.macAddress,
+    );
   }
 }
