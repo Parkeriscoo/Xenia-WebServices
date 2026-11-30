@@ -8,6 +8,7 @@ import { PlayerController } from './controllers/player.controller';
 import { LeaderboardsController } from './controllers/leaderboards.controller';
 import { IndexController } from './controllers/index.controller';
 import { XStorageController } from './controllers/xstorage.controller';
+import { SocialController } from './controllers/social.controller';
 import SessionPresentationMapper from './mappers/SessionPresentationMapper';
 import SessionDetailsPresentationMapper from './mappers/SessionDetailsPresentationMapper';
 
@@ -21,6 +22,7 @@ import SessionDetailsPresentationMapper from './mappers/SessionDetailsPresentati
     LeaderboardsController,
     IndexController,
     XStorageController,
+    SocialController,
   ],
   providers: [SessionPresentationMapper, SessionDetailsPresentationMapper],
 })
